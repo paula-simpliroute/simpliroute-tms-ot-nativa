@@ -1,0 +1,913 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OT Nativa v3 — Prototipo SimpliRoute TMS</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --navy:#0B1441; --navy-hover:#171F5E;
+    --accent:#4236F2; --accent-soft:rgba(66,54,242,.1);
+    --primary:#9333EA;
+    --bg:#F7F7F8; --card:#FFFFFF; --border:#E4E4E7;
+    --text:#18181B; --muted:#71717A; --muted-2:#A1A1AA;
+    --green-bg:#ECFDF5; --green-tx:#059669;
+    --amber-bg:#FFFBEB; --amber-tx:#B45309;
+    --red-bg:#FEF2F2; --red-tx:#DC2626;
+    --blue-bg:#EFF6FF; --blue-tx:#2563EB;
+    --gray-bg:#F4F4F5; --gray-tx:#52525B;
+    --violet-bg:#F5F3FF; --violet-tx:#6D28D9;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0; font-family:'Nunito Sans', ui-sans-serif, system-ui, sans-serif; background:var(--bg); color:var(--text); font-size:14px;}
+  a{color:inherit; text-decoration:none; cursor:pointer;}
+  .app{display:flex; min-height:100vh;}
+
+  .sidebar{width:210px; background:var(--navy); color:#C7CBEF; flex-shrink:0; display:flex; flex-direction:column; padding:16px 0;}
+  .sidebar .logo{display:flex; align-items:center; gap:8px; padding:0 16px 20px 16px; color:#fff; font-weight:800; font-size:15px;}
+  .sidebar .logo .arrow{color:#8B7CF6; font-size:18px;}
+  .sidebar .badge-tms{background:#FF7A00; color:#fff; font-size:10px; font-weight:800; padding:1px 6px; border-radius:4px; margin-left:2px;}
+  .sidebar .group-label{font-size:10.5px; letter-spacing:.06em; color:#6B71A8; font-weight:700; padding:14px 16px 6px 16px; text-transform:uppercase;}
+  .sidebar .nav-item{display:flex; align-items:center; gap:10px; padding:9px 16px; font-size:13.5px; color:#C7CBEF; cursor:pointer; border-left:3px solid transparent;}
+  .sidebar .nav-item:hover{background:var(--navy-hover);}
+  .sidebar .nav-item.active{background:var(--navy-hover); color:#fff; border-left-color:var(--accent); font-weight:600;}
+  .sidebar .nav-item .dot{width:6px; height:6px; border-radius:50%; background:#6B71A8; flex-shrink:0;}
+  .sidebar .spacer{flex:1;}
+
+  .main{flex:1; min-width:0;}
+  .topbar{display:flex; align-items:center; justify-content:space-between; padding:14px 28px; border-bottom:1px solid var(--border); background:#fff;}
+  .crumb{color:var(--muted); font-size:13px;}
+  .view-switch{display:flex; gap:4px; background:var(--gray-bg); padding:3px; border-radius:8px;}
+  .view-switch button{border:none; background:transparent; padding:7px 14px; font-size:12.5px; font-weight:600; color:var(--muted); border-radius:6px; cursor:pointer; font-family:inherit;}
+  .view-switch button.active{background:#fff; color:var(--text); box-shadow:0 1px 2px rgba(0,0,0,.08);}
+
+  .content{padding:24px 28px 60px 28px; max-width:1520px;}
+
+  .page-header{display:flex; align-items:flex-start; justify-content:space-between; margin-bottom:18px;}
+  .page-header h1{font-size:22px; margin:0 0 4px 0; font-weight:800;}
+  .page-header p{margin:0; color:var(--muted); font-size:13px; max-width:640px;}
+  .btn{border:1px solid var(--border); background:#fff; color:var(--text); padding:8px 14px; border-radius:6px; font-size:13px; font-weight:600; cursor:pointer; font-family:inherit;}
+  .btn:hover{background:var(--gray-bg);}
+  .btn-primary{background:var(--primary); color:#fff; border-color:var(--primary);}
+  .btn-primary:hover{background:#7E22CE;}
+  .btn-green{background:var(--green-tx); color:#fff; border-color:var(--green-tx);}
+  .btn-red-outline{color:var(--red-tx); border-color:#FCA5A5;}
+  .btn-sm{padding:5px 11px; font-size:12px;}
+  .btn-xs{padding:3px 9px; font-size:11px;}
+
+  .kpi-row{display:grid; grid-template-columns:repeat(4,1fr); gap:14px; margin-bottom:18px;}
+  .kpi-card{background:var(--card); border:1px solid var(--border); border-radius:10px; padding:14px 16px;}
+  .kpi-card .label{font-size:11px; color:var(--muted-2); text-transform:uppercase; letter-spacing:.04em; font-weight:700;}
+  .kpi-card .value{font-size:26px; font-weight:800; margin:4px 0 2px 0;}
+  .kpi-card .sub{font-size:11.5px; color:var(--muted);}
+
+  .filters{display:flex; gap:10px; margin-bottom:12px; flex-wrap:wrap;}
+  .select, .search{border:1px solid var(--border); border-radius:6px; padding:8px 12px; font-size:13px; background:#fff; color:var(--text); font-family:inherit; min-width:150px;}
+  .search{min-width:220px;}
+
+  .card{background:var(--card); border:1px solid var(--border); border-radius:10px; overflow:hidden;}
+  table{width:100%; border-collapse:collapse;}
+  th{text-align:left; font-size:11px; text-transform:uppercase; letter-spacing:.03em; color:var(--muted-2); font-weight:700; padding:10px 14px; border-bottom:1px solid var(--border); background:#FAFAFB; white-space:nowrap;}
+  td{padding:11px 14px; border-bottom:1px solid var(--border); font-size:12.5px; vertical-align:middle;}
+  tr.row-link:hover td{background:#FAFAFB;}
+  .id-link{color:var(--accent); font-weight:700; cursor:pointer;}
+  .muted{color:var(--muted);}
+  .small{font-size:12px;}
+
+  .badge{display:inline-flex; align-items:center; gap:5px; padding:3px 10px; border-radius:20px; font-size:11.5px; font-weight:700; white-space:nowrap;}
+  .badge-green{background:var(--green-bg); color:var(--green-tx);}
+  .badge-amber{background:var(--amber-bg); color:var(--amber-tx);}
+  .badge-red{background:var(--red-bg); color:var(--red-tx);}
+  .badge-blue{background:var(--blue-bg); color:var(--blue-tx);}
+  .badge-gray{background:var(--gray-bg); color:var(--gray-tx);}
+  .badge-violet{background:var(--violet-bg); color:var(--violet-tx);}
+  .chip{display:inline-flex; align-items:center; gap:5px; padding:2px 9px; border-radius:5px; font-size:11px; font-weight:700; border:1px solid var(--border); color:var(--muted); background:#fff; white-space:nowrap;}
+
+  .note-banner{background:#FFFBEB; border:1px solid #FDE68A; color:#92400E; border-radius:8px; padding:10px 14px; font-size:12px; margin-bottom:16px;}
+  .note-banner.info{background:#EFF6FF; border-color:#BFDBFE; color:#1D4ED8;}
+  .note-banner.warn{background:#FEF2F2; border-color:#FECACA; color:#991B1B;}
+  .note-banner b{font-weight:800;}
+
+  .demo-bar{display:flex; align-items:center; gap:10px; background:var(--violet-bg); border:1px dashed #C4B5FD; border-radius:8px; padding:9px 14px; margin-bottom:18px; font-size:12px;}
+  .demo-bar b{color:var(--violet-tx);}
+  .demo-bar select{border:1px solid #C4B5FD; border-radius:6px; padding:5px 9px; font-size:12px; background:#fff; color:var(--violet-tx); font-weight:700; font-family:inherit;}
+  .demo-bar .hint{color:#7C3AED; font-size:11px; margin-left:auto;}
+
+  .d-header{display:flex; align-items:center; justify-content:space-between; margin-bottom:6px;}
+  .d-title{display:flex; align-items:center; gap:10px; flex-wrap:wrap;}
+  .d-title h1{font-size:19px; margin:0; font-weight:800;}
+  .d-title .ref{color:var(--accent); font-weight:700; font-size:13px;}
+  .d-meta{color:var(--muted); font-size:12.5px; margin:4px 0 10px 0;}
+  .d-meta b{color:var(--text);}
+  .actions{display:flex; gap:8px; align-items:center;}
+  .actions .right-info{color:var(--muted); font-size:12.5px; margin-right:6px;}
+  .tag-row{display:flex; gap:8px; margin-bottom:16px; flex-wrap:wrap;}
+
+  .stepper-card{background:var(--card); border:1px solid var(--border); border-radius:10px; padding:20px 26px; margin-bottom:20px;}
+  .stepper{display:flex; align-items:flex-start; position:relative;}
+  .step{flex:1; display:flex; flex-direction:column; align-items:center; position:relative; z-index:1;}
+  .step .circle{width:32px; height:32px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:12.5px; font-weight:800; border:2px solid var(--border); background:#fff; color:var(--muted-2);}
+  .step.done .circle{background:var(--accent); border-color:var(--accent); color:#fff;}
+  .step.current .circle{background:var(--accent-soft); border-color:var(--accent); color:var(--accent);}
+  .step.skip .circle{background:#FAFAFA; border-color:#F1F1F3; color:#D4D4D8; border-style:dashed;}
+  .step .label{font-size:11.5px; font-weight:700; margin-top:8px; text-align:center;}
+  .step .time{font-size:10px; color:var(--muted); margin-top:1px;}
+  .step.done .label, .step.current .label{color:var(--text);}
+  .step:not(.done):not(.current) .label{color:var(--muted-2);}
+  .step.skip .label{font-style:italic; font-weight:600;}
+  .connector{position:absolute; top:16px; left:0; right:0; height:2px; background:var(--border); z-index:0;}
+  .connector-fill{position:absolute; top:0; left:0; height:2px; background:var(--accent);}
+
+  .layout{display:grid; grid-template-columns:1fr 320px; gap:20px; align-items:start;}
+  .scroll-col{min-width:0;}
+  .rail-col{position:sticky; top:20px; display:flex; flex-direction:column; gap:14px;}
+
+  .tabs{display:flex; gap:22px; border-bottom:1px solid var(--border); margin-bottom:18px;}
+  .tab{padding:9px 0; font-size:13.5px; font-weight:700; color:var(--muted); cursor:pointer; border-bottom:2px solid transparent;}
+  .tab.active{color:var(--accent); border-bottom-color:var(--accent);}
+
+  .section{background:var(--card); border:1px solid var(--border); border-radius:10px; padding:16px 18px; margin-bottom:16px;}
+  .section h3{margin:0 0 12px 0; font-size:14px; font-weight:800; display:flex; align-items:center; gap:8px;}
+
+  .res-grid{display:grid; grid-template-columns:1fr 1fr; gap:10px;}
+  .res-card{border:1px solid var(--border); border-radius:8px; padding:10px 12px; position:relative;}
+  .res-card .top-row{display:flex; justify-content:space-between; align-items:flex-start; width:100%;}
+  .res-card .rk{font-size:10.5px; color:var(--muted-2); text-transform:uppercase; font-weight:700; letter-spacing:.03em;}
+  .res-card .rv{font-weight:700; font-size:13px; margin-top:2px;}
+  .res-card .rd{font-size:11.5px; color:var(--accent); margin-top:1px;}
+  .res-card.extra{border-style:dashed; background:#FAFAFF;}
+
+  .field-list .field{display:flex; justify-content:space-between; padding:8px 0; border-bottom:1px solid #F1F1F3; font-size:13px;}
+  .field-list .field:last-child{border-bottom:none;}
+  .field-list .field .k{color:var(--muted);}
+  .field-list .field .v{font-weight:600; text-align:right;}
+
+  .route-flow{display:flex; align-items:stretch; gap:0; margin-bottom:12px;}
+  .route-point{flex:1; padding:12px 14px; border:1px solid var(--border); border-radius:8px;}
+  .route-point.origin{border-left:3px solid var(--blue-tx);}
+  .route-point.dest{border-left:3px solid var(--green-tx);}
+  .route-point .tag{font-size:10px; font-weight:800; color:var(--muted-2); letter-spacing:.04em;}
+  .route-point .place{font-weight:700; margin:4px 0 2px 0; font-size:13px;}
+  .route-point .win{font-size:11.5px; color:var(--muted);}
+  .route-arrow{display:flex; align-items:center; justify-content:center; padding:0 12px; color:var(--muted-2); font-size:16px;}
+  .stops-table td, .stops-table th{padding:8px 10px; font-size:12.5px;}
+
+  .doc-phase{margin-bottom:12px;}
+  .doc-phase .ph-name{font-size:10.5px; font-weight:800; color:var(--muted-2); text-transform:uppercase; letter-spacing:.03em; margin-bottom:6px;}
+  .doc-list{display:flex; flex-wrap:wrap; gap:8px;}
+  .doc-item{display:flex; align-items:center; gap:7px; border:1px solid var(--border); border-radius:7px; padding:7px 10px; font-size:12px; background:#fff;}
+  .doc-item .name{font-weight:600;}
+  .doc-item .meta{color:var(--muted); font-size:10.5px;}
+  .doc-item.pending{border-style:dashed;}
+  .doc-item .adjuntar{color:var(--accent); font-weight:700; font-size:11px; margin-left:4px;}
+
+  .check-row{display:flex; align-items:center; gap:10px; padding:8px 0; border-bottom:1px solid #F1F1F3; font-size:13px;}
+  .check-row:last-child{border-bottom:none;}
+  .check-icon{width:18px; height:18px; border-radius:50%; background:var(--green-tx); color:#fff; display:flex; align-items:center; justify-content:center; font-size:11px; flex-shrink:0;}
+
+  .liq-totals{display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px; margin-bottom:12px;}
+  .liq-total{border:1px solid var(--border); border-radius:8px; padding:10px 12px;}
+  .liq-total .lk{font-size:10.5px; color:var(--muted-2); text-transform:uppercase; font-weight:700;}
+  .liq-total .lv{font-size:18px; font-weight:800; margin-top:2px;}
+  .liq-total.ok{background:var(--green-bg); border-color:#A7F3D0;}
+
+  .settlement-card{border:1px solid var(--border); border-radius:8px; padding:12px 14px; margin-bottom:10px;}
+  .settlement-card .top{display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;}
+  .settlement-card .type{font-weight:800; font-size:13px;}
+  .settlement-card .amount{font-size:17px; font-weight:800;}
+  .settlement-card .edit-link{color:var(--accent); font-size:11.5px; font-weight:700;}
+
+  .rail-card{background:var(--card); border:1px solid var(--border); border-radius:10px; padding:14px 16px;}
+  .rail-card h4{margin:0 0 8px 0; font-size:11.5px; text-transform:uppercase; letter-spacing:.03em; color:var(--muted-2); font-weight:800;}
+  .rail-action{background:var(--green-bg); border:1px solid #A7F3D0; border-radius:8px; padding:10px 12px;}
+  .rail-action .t{font-weight:700; font-size:12.5px; margin-bottom:6px;}
+  .rail-action .item{display:flex; align-items:center; gap:6px; font-size:12px; padding:2px 0; color:var(--green-tx);}
+  .rail-compliance .status-line{display:flex; align-items:center; gap:6px; margin-bottom:6px;}
+  .rail-compliance .status-line .dot{width:7px; height:7px; border-radius:50%; background:var(--green-tx);}
+  .rail-compliance .idline{font-size:11.5px; color:var(--muted); margin-bottom:2px;}
+  .rail-billing .b-row{display:flex; justify-content:space-between; font-size:12px; padding:3px 0;}
+  .timeline-rail{list-style:none; margin:0; padding:0;}
+  .timeline-rail li{padding:7px 0; border-bottom:1px solid #F1F1F3; font-size:11.5px;}
+  .timeline-rail li:last-child{border-bottom:none;}
+  .timeline-rail .t{color:var(--muted-2); font-size:10.5px;}
+  .timeline-rail .src{font-weight:700; color:var(--muted);}
+
+  .empty-state{text-align:center; padding:40px 20px; color:var(--muted); border:1px dashed var(--border); border-radius:10px;}
+  .empty-state .ic{font-size:24px; margin-bottom:8px;}
+  .empty-state .title{font-weight:700; color:var(--text); margin-bottom:4px;}
+  .empty-state .sub{font-size:12.5px; max-width:420px; margin:0 auto;}
+
+  .config-section{background:var(--card); border:1px solid var(--border); border-radius:10px; margin-bottom:20px;}
+  .config-section .sec-head{padding:16px 18px; border-bottom:1px solid var(--border);}
+  .config-section .sec-head h3{margin:0 0 2px 0; font-size:15px; font-weight:800;}
+  .config-section .sec-head p{margin:0; color:var(--muted); font-size:12.5px; max-width:760px;}
+  .toggle{width:34px; height:19px; border-radius:20px; background:var(--accent); position:relative; display:inline-block; cursor:pointer;}
+  .toggle::after{content:''; position:absolute; width:15px; height:15px; background:#fff; border-radius:50%; top:2px; right:2px;}
+  .toggle.off{background:#D4D4D8;}
+  .toggle.off::after{left:2px; right:auto;}
+  .profile-chip-list{display:flex; gap:5px; flex-wrap:wrap;}
+
+  .info-ic{display:inline-flex; align-items:center; justify-content:center; width:18px; height:18px; border-radius:50%; border:1px solid var(--border); color:var(--muted); font-size:11px; font-weight:800; cursor:pointer; background:#fff; flex-shrink:0;}
+  .info-ic:hover{border-color:var(--accent); color:var(--accent);}
+
+  .modal-overlay{position:fixed; inset:0; background:rgba(24,24,27,.45); display:none; align-items:flex-start; justify-content:center; z-index:100; padding:60px 20px; overflow-y:auto;}
+  .modal-overlay.open{display:flex;}
+  .modal-box{background:#fff; border-radius:12px; width:100%; max-width:720px; box-shadow:0 20px 60px rgba(0,0,0,.25);}
+  .modal-head{display:flex; justify-content:space-between; align-items:flex-start; padding:20px 24px 14px 24px; border-bottom:1px solid var(--border);}
+  .modal-head h2{margin:0; font-size:16px; font-weight:800;}
+  .modal-head .sub{color:var(--muted); font-size:12.5px; margin-top:2px;}
+  .modal-close{border:none; background:var(--gray-bg); width:26px; height:26px; border-radius:50%; cursor:pointer; font-size:14px; color:var(--muted); flex-shrink:0;}
+  .modal-body{padding:20px 24px 24px 24px;}
+  .modal-grid{display:grid; grid-template-columns:1fr 1fr 1fr; gap:14px; margin-bottom:16px;}
+  .modal-field .mk{font-size:10.5px; color:var(--muted-2); text-transform:uppercase; font-weight:700; letter-spacing:.03em;}
+  .modal-field .mv{font-weight:600; font-size:13px; margin-top:2px;}
+  .modal-section-title{font-size:11.5px; font-weight:800; color:var(--muted); text-transform:uppercase; letter-spacing:.03em; margin:16px 0 8px 0;}
+  .integration-row{display:flex; gap:8px; align-items:center;}
+  .payload-toggle{color:var(--accent); font-size:12.5px; font-weight:700; cursor:pointer; margin-top:6px; display:inline-block;}
+  .payload-box{background:#F8F8FA; border:1px solid var(--border); border-radius:8px; padding:12px 14px; margin-top:10px; font-family:ui-monospace,monospace; font-size:11.5px; color:#3F3F46; white-space:pre-wrap; display:none;}
+  .payload-box.open{display:block;}
+  .visit-card{border:1px solid var(--border); border-radius:8px; padding:12px 14px; margin-bottom:10px;}
+  .visit-card .vtop{display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;}
+  .visit-card .vname{font-weight:700; font-size:13px;}
+  .visit-grid{display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px; font-size:12px;}
+  .visit-grid .k{color:var(--muted-2); font-size:10.5px; text-transform:uppercase; font-weight:700;}
+  .visit-grid .v{font-weight:600;}
+
+  .action-cell{display:flex; gap:6px; flex-wrap:nowrap;}
+  .profile-badge{font-weight:700;}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <div class="sidebar">
+    <div class="logo"><span class="arrow">&#10148;</span> SimpliRoute <span class="badge-tms">TMS</span></div>
+    <div class="group-label">Planificación</div>
+    <div class="nav-item active"><span class="dot"></span> Órdenes de Transporte</div>
+    <div class="nav-item"><span class="dot"></span> Clientes</div>
+    <div class="nav-item"><span class="dot"></span> Ruteador</div>
+    <div class="group-label">Ejecución</div>
+    <div class="nav-item"><span class="dot"></span> Control Operativo</div>
+    <div class="nav-item"><span class="dot"></span> Gestión de Patios</div>
+    <div class="nav-item"><span class="dot"></span> Tracking</div>
+    <div class="group-label">Recursos</div>
+    <div class="nav-item"><span class="dot"></span> Vehículos</div>
+    <div class="nav-item"><span class="dot"></span> Conductores</div>
+    <div class="nav-item"><span class="dot"></span> Gestión Documental</div>
+    <div class="group-label">Liquidaciones &amp; Finanzas</div>
+    <div class="nav-item"><span class="dot"></span> Guías de liquidación</div>
+    <div class="spacer"></div>
+    <div class="nav-item"><span class="dot"></span> Configuración</div>
+  </div>
+
+  <div class="main">
+    <div class="topbar">
+      <div class="crumb" id="crumb">Planificación / Órdenes de Transporte</div>
+      <div class="view-switch">
+        <button data-view="list" class="active">Listado</button>
+        <button data-view="config">Configuración de flujo</button>
+      </div>
+    </div>
+
+    <div class="content">
+
+      <!-- ============ LIST VIEW ============ -->
+      <div id="view-list">
+        <div class="page-header">
+          <div>
+            <h1>Órdenes de Transporte</h1>
+            <p>Cada OT resuelve su <b>Perfil operativo</b> según país + tipo de flota + tipo de operación. El perfil determina qué pasos aplican, qué acción corresponde y si requiere compliance regulatorio.</p>
+          </div>
+          <button class="btn btn-primary">+ Nueva OT</button>
+        </div>
+
+        <div class="kpi-row">
+          <div class="kpi-card"><div class="label">Total período</div><div class="value">128</div><div class="sub">Todos los perfiles</div></div>
+          <div class="kpi-card"><div class="label">En ejecución</div><div class="value">34</div><div class="sub">Activas ahora</div></div>
+          <div class="kpi-card"><div class="label">Requieren acción</div><div class="value">9</div><div class="sub">Ver columna Acción</div></div>
+          <div class="kpi-card"><div class="label">Con alerta</div><div class="value">4</div><div class="sub">Compliance / rendición</div></div>
+        </div>
+
+        <div class="filters">
+          <input class="search" id="filter-search" placeholder="Buscar OT, referencia, transportista...">
+          <select class="select" id="filter-perfil"><option value="">Todos los perfiles operativos</option></select>
+          <select class="select" id="filter-estado"><option value="">Todos los estados</option></select>
+          <button class="btn btn-sm" onclick="clearFilters()">Limpiar filtros</button>
+        </div>
+
+        <div class="small muted" id="list-count" style="margin-bottom:8px;"></div>
+        <div class="card">
+          <table>
+            <thead>
+              <tr>
+                <th>ID OT</th>
+                <th>Perfil operativo</th>
+                <th>Transportista</th>
+                <th>Origen → Destino</th>
+                <th>Fecha</th>
+                <th>Estado</th>
+                <th>Acción</th>
+              </tr>
+            </thead>
+            <tbody id="list-body"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- ============ DETAIL VIEW ============ -->
+      <div id="view-detail" style="display:none;">
+        <a class="crumb" style="display:inline-block; margin-bottom:10px;" onclick="switchView('list')">&larr; Volver al listado</a>
+
+        <div class="demo-bar">
+          <span>🎛️ <b>Simular otro perfil (solo demo)</b> — en producción esto se resuelve automático según país + tipo de flota + tipo de operación de la orden entrante, nadie lo elige a mano:</span>
+          <select id="profile-select" onchange="onProfileChangeDemo()"></select>
+        </div>
+
+        <div class="d-header">
+          <div class="d-title">
+            <h1 id="d-id">OT-2026-00001</h1>
+            <span class="ref" id="d-ref">VJ-CO-2026-0451</span>
+            <span class="badge badge-amber" id="d-status">En ejecución</span>
+          </div>
+          <div class="actions" id="d-actions"></div>
+        </div>
+        <div class="tag-row" id="d-tags"></div>
+        <div class="d-meta" id="d-meta"></div>
+
+        <div class="stepper-card">
+          <div class="stepper" id="stepper"></div>
+        </div>
+
+        <div class="layout">
+          <div class="scroll-col">
+            <div class="tabs" id="tabs"></div>
+            <div id="panel-datos">
+              <div class="section" id="sec-recursos"></div>
+              <div class="section" id="sec-pedido"></div>
+              <div class="section" id="sec-ruta"></div>
+              <div class="section" id="sec-documentos"></div>
+              <div class="section" id="sec-precondiciones"></div>
+              <div class="section" id="sec-liquidacion"></div>
+            </div>
+            <div id="panel-compliance" style="display:none;">
+              <div class="section" id="sec-compliance"></div>
+            </div>
+          </div>
+          <div class="rail-col" id="rail-col"></div>
+        </div>
+      </div>
+
+      <!-- ============ CONFIG VIEW ============ -->
+      <div id="view-config" style="display:none;">
+        <div class="page-header">
+          <div>
+            <h1>Configuración de flujo — OT nativa</h1>
+            <p>Los Perfiles operativos son la entidad configurable real: definen país, tipo de flota, qué pasos del stepper aplican y si requiere compliance. Todo lo demás (documentos, acciones del listado) se deriva de aquí.</p>
+          </div>
+          <button class="btn btn-primary">+ Nuevo perfil operativo</button>
+        </div>
+
+        <div class="note-banner info">
+          RNDC aplica a operaciones con <b>flota tercerizada</b> moviendo <b>carga de terceros</b> — independiente del nombre del perfil (ver "Última milla Colombia" abajo, que también lo activa). Flota propia no lo requiere, aunque sea en Colombia.
+        </div>
+
+        <div class="config-section">
+          <div class="sec-head">
+            <h3>Perfiles operativos</h3>
+            <p>Cada perfil combina país + tipo de flota + tipo de operación, y define qué pasos del stepper aplican y si requiere compliance regulatorio. Una OT resuelve su perfil automáticamente según sus atributos de integración.</p>
+          </div>
+          <table>
+            <thead><tr><th>Perfil</th><th>País</th><th>Tipo de flota</th><th>Aprobado</th><th>Predespacho</th><th>Esperando cierre</th><th>Compliance</th><th></th></tr></thead>
+            <tbody id="config-profiles-body"></tbody>
+          </table>
+        </div>
+
+        <div class="config-section">
+          <div class="sec-head">
+            <h3>Catálogo de pasos del stepper</h3>
+            <p>Set único y universal de pasos posibles. Ningún perfil tiene un stepper "distinto" — todos usan este catálogo, solo activando/desactivando pasos (ver tabla de arriba).</p>
+          </div>
+          <table>
+            <thead><tr><th>Orden</th><th>Paso</th><th>Evento que dispara</th><th>¿Puede omitirse?</th></tr></thead>
+            <tbody id="config-states-body"></tbody>
+          </table>
+        </div>
+
+        <div class="config-section">
+          <div class="sec-head">
+            <h3>Documentos / checklist por fase</h3>
+            <p>Qué documentos se requieren en cada fase. La fase de Predespacho y la de Compliance solo se muestran si el perfil las tiene activas.</p>
+          </div>
+          <table>
+            <thead><tr><th>Fase</th><th>Documento / validación</th><th>Condición</th><th>Obligatorio</th><th>Activo</th></tr></thead>
+            <tbody id="config-docs-body"></tbody>
+          </table>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-overlay" onclick="if(event.target===this) closeModal()">
+  <div class="modal-box" id="modal-box"></div>
+</div>
+
+<script>
+/* =========================================================
+   PERFILES OPERATIVOS — la entidad configurable real.
+   Cada perfil = país + tipo de flota + tipo de operación → determina
+   qué pasos del stepper aplican y si requiere compliance regulatorio.
+   Regla RNDC: aplica a flota tercerizada + carga de terceros,
+   independiente de si la operación se llama "3PL" o no.
+   ========================================================= */
+const OPERATING_PROFILES = {
+  CO_3PL_TERC: {
+    label: '3PL Colombia (tercerizada)', country:'Colombia', tipoFlota:'Tercerizada',
+    steps:{aprobado:true, predespacho:true, esperando_cierre:true}, compliance:'RNDC',
+    note:'Flota tercerizada + carga de terceros → RNDC aplica.'
+  },
+  CO_CEDI_PROPIA: {
+    label:'CEDI a CEDI Colombia (flota propia)', country:'Colombia', tipoFlota:'Propia',
+    steps:{aprobado:false, predespacho:false, esperando_cierre:false}, compliance:null,
+    note:'Flota propia → RNDC no aplica, aunque sea Colombia.'
+  },
+  CO_LAST_MILE_TERC: {
+    label:'Última milla Colombia (tercerizada)', country:'Colombia', tipoFlota:'Tercerizada',
+    steps:{aprobado:false, predespacho:true, esperando_cierre:true}, compliance:'RNDC',
+    note:'No es "3PL" de nombre, pero es tercerizada + terceros → RNDC igual aplica.'
+  },
+  CL_LAST_MILE: {
+    label:'Última milla Chile (courier)', country:'Chile', tipoFlota:'Tercerizada spot',
+    steps:{aprobado:false, predespacho:false, esperando_cierre:false}, compliance:null,
+    note:'Reparto urbano de paquetería, sin compliance nacional configurado.'
+  },
+  PE_FIRST_MILE: {
+    label:'Primera milla Perú (recolección)', country:'Perú', tipoFlota:'Tercerizada',
+    steps:{aprobado:true, predespacho:false, esperando_cierre:false}, compliance:null,
+    note:'Requiere aprobación comercial, sin checklist preoperacional ni rendición.'
+  },
+  MX_CEDI_TERC: {
+    label:'CEDI a CEDI México (tercerizada)', country:'México', tipoFlota:'Tercerizada',
+    steps:{aprobado:true, predespacho:false, esperando_cierre:true}, compliance:null,
+    note:'Traslado inter-bodega con transportista externo.'
+  },
+};
+
+// Catálogo único de pasos — TODOS los perfiles usan este mismo set, solo activan/desactivan
+const CORE_STEPS = [
+  {key:'planificado', label:'Planificado', omitible:false, evento:'Creación de OT'},
+  {key:'aprobado', label:'Aprobado', omitible:true, evento:'Autorización comercial / operativa'},
+  {key:'predespacho', label:'Predespacho', omitible:true, evento:'Checklist preoperacional OK'},
+  {key:'en_ruta', label:'En ruta', omitible:false, evento:'Gate-out / salida confirmada'},
+  {key:'esperando_cierre', label:'Esperando cierre', omitible:true, evento:'Fin de ruta, pendiente rendición'},
+  {key:'liquidable', label:'Liquidable', omitible:false, evento:'Precondiciones de cierre OK'},
+  {key:'liquidado', label:'Liquidado', omitible:false, evento:'Guías generadas'},
+];
+
+function stepApplies(profile, stepKey){
+  if (stepKey === 'aprobado') return profile.steps.aprobado;
+  if (stepKey === 'predespacho') return profile.steps.predespacho;
+  if (stepKey === 'esperando_cierre') return profile.steps.esperando_cierre;
+  return true; // planificado, en_ruta, liquidable, liquidado siempre aplican
+}
+
+// Acción contextual según el próximo paso APLICABLE (no todos los perfiles pasan por Aprobar)
+function getNextAction(rec){
+  const profile = OPERATING_PROFILES[rec.profileKey];
+  for (let i = rec.stepIdx; i < CORE_STEPS.length; i++){
+    const s = CORE_STEPS[i];
+    if (!stepApplies(profile, s.key)) continue;
+    if (i < rec.stepIdx) continue;
+    if (i === rec.stepIdx && s.key !== 'liquidado'){
+      switch(s.key){
+        case 'planificado': return {label:'Asignar recursos', variant:'primary'};
+        case 'aprobado': return {label:'Aprobar', variant:'primary', secondary:'Rechazar'};
+        case 'predespacho': return {label:'Iniciar predespacho', variant:'primary'};
+        case 'en_ruta': return {label:'Marcar en ruta', variant:'primary'};
+        case 'esperando_cierre': return {label:'Registrar cierre', variant:'primary'};
+        case 'liquidable': return {label:'Liquidar', variant:'primary'};
+      }
+    }
+  }
+  return {label:'Ver liquidación', variant:'ghost'};
+}
+
+/* =========================================================
+   OT DE EJEMPLO — cada una referencia un perfil operativo.
+   Tags de negocio (modalidad, tipo comercial) siguen siendo metadata
+   informativa, no estructural.
+   ========================================================= */
+const OT_RECORDS = [
+  {id:'OT-2026-00001', ref:'PED-45123', vjRef:'VJ-CO-2026-0451', profileKey:'CO_3PL_TERC', modalidad:'Directo', tipoComercial:'Exclusivo', transportista:'Transportes del Norte', origen:'CD Bogotá Norte', destino:'Tienda Medellín Centro', fecha:'03/08/2026', estado:{txt:'En ejecución', cls:'badge-amber'}, stepIdx:3},
+  {id:'OT-2026-00002', ref:'PED-45124', vjRef:'VJ-PE-2026-0117', profileKey:'PE_FIRST_MILE', modalidad:'Directo', tipoComercial:'Consolidado', transportista:'Logística Sur', origen:'Tienda Maipú', destino:'CD Santiago Centro', fecha:'03/08/2026', estado:{txt:'Planificado', cls:'badge-gray'}, stepIdx:0},
+  {id:'OT-2026-00003', ref:'SRV-99001', vjRef:'VJ-CL-2026-0044', profileKey:'CL_LAST_MILE', modalidad:'Directo', tipoComercial:'Consolidado', transportista:'Servientrega', origen:'Bodega Quilicura', destino:'Hub Distribución Norte', fecha:'03/08/2026', estado:{txt:'En ruta', cls:'badge-amber'}, stepIdx:3},
+  {id:'OT-2026-00004', ref:'PED-45126', vjRef:'VJ-CO-2026-0512', profileKey:'CO_CEDI_PROPIA', modalidad:'Cross-docking', tipoComercial:'Exclusivo', transportista:'Flota propia', origen:'CEDI Bogotá Sur', destino:'CEDI Medellín', fecha:'02/08/2026', estado:{txt:'En ruta', cls:'badge-amber'}, stepIdx:3},
+  {id:'OT-2026-00005', ref:'PED-78100', vjRef:'VJ-MX-2026-0089', profileKey:'MX_CEDI_TERC', modalidad:'Cross-docking', tipoComercial:'Exclusivo', transportista:'Transportes Andes', origen:'CD Bogotá', destino:'CD Barranquilla', fecha:'02/08/2026', estado:{txt:'Esperando cierre', cls:'badge-blue'}, stepIdx:4},
+  {id:'OT-2026-00006', ref:'CTR-9912', vjRef:'VJ-CO-2026-0601', profileKey:'CO_3PL_TERC', modalidad:'Directo', tipoComercial:'Exclusivo', transportista:'Trans Rápido Ltda.', origen:'Planta Pudahuel', destino:'Obra Antofagasta', fecha:'01/08/2026', estado:{txt:'Pend. aprobación', cls:'badge-amber'}, stepIdx:0},
+  {id:'OT-2026-00007', ref:'PED-45130', vjRef:'VJ-CL-2026-0091', profileKey:'CL_LAST_MILE', modalidad:'Directo', tipoComercial:'Consolidado', transportista:'Flota propia', origen:'CD Santiago Centro', destino:'Oficinas Providencia', fecha:'01/08/2026', estado:{txt:'Liquidable', cls:'badge-green'}, stepIdx:5},
+  {id:'OT-2026-00008', ref:'PED-45131', vjRef:'VJ-CO-2026-0625', profileKey:'CO_3PL_TERC', modalidad:'Directo', tipoComercial:'Exclusivo', transportista:'Transportes del Norte', origen:'CD Quilicura', destino:'Supermercado La Florida', fecha:'31/07/2026', estado:{txt:'Liquidado', cls:'badge-green'}, stepIdx:6},
+  {id:'OT-2026-00009', ref:'PED-45140', vjRef:'VJ-CO-2026-0710', profileKey:'CO_LAST_MILE_TERC', modalidad:'Directo', tipoComercial:'Consolidado', transportista:'Envíos Rápidos SAS', origen:'CD Bogotá Sur', destino:'Barrio Chapinero', fecha:'03/08/2026', estado:{txt:'En ruta', cls:'badge-amber'}, stepIdx:3},
+];
+
+let currentOtId = 'OT-2026-00001';
+let currentTab = 'datos';
+
+/* ================= LISTADO ================= */
+function populateListFilters(){
+  const perfilSel = document.getElementById('filter-perfil');
+  const estadoSel = document.getElementById('filter-estado');
+  perfilSel.innerHTML = '<option value="">Todos los perfiles operativos</option>' +
+    Object.entries(OPERATING_PROFILES).map(([k,p]) => `<option value="${k}">${p.label}</option>`).join('');
+  const estados = [...new Set(OT_RECORDS.map(r => r.estado.txt))];
+  estadoSel.innerHTML = '<option value="">Todos los estados</option>' + estados.map(e => `<option value="${e}">${e}</option>`).join('');
+}
+function clearFilters(){
+  document.getElementById('filter-search').value = '';
+  document.getElementById('filter-perfil').value = '';
+  document.getElementById('filter-estado').value = '';
+  renderList();
+}
+function getFilteredRecords(){
+  const q = document.getElementById('filter-search').value.trim().toLowerCase();
+  const perfil = document.getElementById('filter-perfil').value;
+  const estado = document.getElementById('filter-estado').value;
+  return OT_RECORDS.filter(r => {
+    if (perfil && r.profileKey !== perfil) return false;
+    if (estado && r.estado.txt !== estado) return false;
+    if (q && !(`${r.id} ${r.ref} ${r.transportista} ${r.origen} ${r.destino}`.toLowerCase().includes(q))) return false;
+    return true;
+  });
+}
+function renderList(){
+  const rows = getFilteredRecords();
+  const body = document.getElementById('list-body');
+  document.getElementById('list-count').textContent = `Mostrando ${rows.length} de ${OT_RECORDS.length}`;
+  if (!rows.length){
+    body.innerHTML = `<tr><td colspan="7"><div class="empty-state"><div class="ic">🔍</div><div class="title">Sin resultados</div><div class="sub">Ningún OT coincide con los filtros aplicados.</div></div></td></tr>`;
+    return;
+  }
+  body.innerHTML = rows.map(r => {
+    const p = OPERATING_PROFILES[r.profileKey];
+    const action = getNextAction(r);
+    let actionHtml = `<button class="btn btn-xs ${action.variant==='primary'?'btn-green':''}" onclick="event.stopPropagation(); alert('Acción demo: ${action.label}')">${action.label}</button>`;
+    if (action.secondary) actionHtml += ` <button class="btn btn-xs btn-red-outline" onclick="event.stopPropagation(); alert('Acción demo: ${action.secondary}')">${action.secondary}</button>`;
+    return `
+      <tr class="row-link" onclick="openDetail('${r.id}')" style="cursor:pointer;">
+        <td><span class="id-link">${r.id}</span><div class="small muted">${r.ref}</div></td>
+        <td><span class="chip profile-badge">${p.label}</span>${p.compliance?` <span class="badge badge-violet">${p.compliance}</span>`:''}</td>
+        <td>${r.transportista}</td>
+        <td class="small">${r.origen} → ${r.destino}</td>
+        <td class="small">${r.fecha}</td>
+        <td><span class="badge ${r.estado.cls}">${r.estado.txt}</span></td>
+        <td><div class="action-cell">${actionHtml}</div></td>
+      </tr>`;
+  }).join('');
+}
+function attachListFilterListeners(){
+  document.getElementById('filter-search').addEventListener('input', renderList);
+  document.getElementById('filter-perfil').addEventListener('change', renderList);
+  document.getElementById('filter-estado').addEventListener('change', renderList);
+}
+function openDetail(id){ currentOtId = id; switchView('detail'); }
+
+/* ================= DETALLE ================= */
+function populateProfileSelectDemo(){
+  const sel = document.getElementById('profile-select');
+  sel.innerHTML = Object.entries(OPERATING_PROFILES).map(([k,p]) => `<option value="${k}">${p.label}</option>`).join('');
+  const rec = OT_RECORDS.find(r => r.id === currentOtId);
+  sel.value = rec.profileKey;
+}
+function onProfileChangeDemo(){
+  const rec = OT_RECORDS.find(r => r.id === currentOtId);
+  rec.profileKey = document.getElementById('profile-select').value;
+  renderDetail();
+}
+
+function renderStepper(rec){
+  const profile = OPERATING_PROFILES[rec.profileKey];
+  const el = document.getElementById('stepper');
+  const n = CORE_STEPS.length;
+  const pct = (rec.stepIdx / (n-1)) * 100;
+  let html = `<div class="connector"><div class="connector-fill" style="width:${pct}%"></div></div>`;
+  CORE_STEPS.forEach((s, i) => {
+    const applies = stepApplies(profile, s.key);
+    let cls = !applies ? 'skip' : (i < rec.stepIdx ? 'done' : (i === rec.stepIdx ? 'current' : ''));
+    const inner = !applies ? '—' : (i < rec.stepIdx ? '✓' : (i+1));
+    html += `<div class="step ${cls}"><div class="circle">${inner}</div><div class="label">${s.label}</div><div class="time">${!applies ? 'No aplica' : ''}</div></div>`;
+  });
+  el.innerHTML = html;
+}
+
+function renderTabs(profile){
+  let html = `<div class="tab ${currentTab==='datos'?'active':''}" onclick="selectTab('datos')">Datos</div>`;
+  if (profile.compliance) html += `<div class="tab ${currentTab==='compliance'?'active':''}" onclick="selectTab('compliance')">${profile.compliance}</div>`;
+  document.getElementById('tabs').innerHTML = html;
+  document.getElementById('panel-datos').style.display = currentTab==='datos' ? 'block':'none';
+  document.getElementById('panel-compliance').style.display = currentTab==='compliance' ? 'block':'none';
+}
+function selectTab(t){ currentTab = t; renderDetail(); }
+
+function renderActions(rec){
+  const action = getNextAction(rec);
+  let html = `<span class="right-info">Rentab: 27.7% · umbral 15% ✓</span>`;
+  html += `<button class="btn btn-sm ${action.variant==='primary'?'btn-green':''}">${action.label}</button>`;
+  if (action.secondary) html += `<button class="btn btn-sm btn-red-outline">${action.secondary}</button>`;
+  html += `<button class="btn btn-sm">Editar</button><button class="btn btn-sm">Ver liquidaciones</button>`;
+  document.getElementById('d-actions').innerHTML = html;
+}
+
+function renderRecursos(profile){
+  let html = `<h3>🚚 Recursos del viaje</h3><div class="res-grid">`;
+  const base = [
+    ['vehiculo','Vehículo','Camión Seco #7','Doc. incompleto'],
+    ['conductor','Conductor','Andrés Soto','Doc. incompleto'],
+    ['transportista','Transportista','Transportes del Norte',null],
+    ['beneficiario','Beneficiario del pago','Transportes del Norte S.A.S.',null],
+  ];
+  base.forEach(([key,k,v,warn]) => {
+    html += `<div class="res-card"><div class="top-row"><div><div class="rk">${k}</div><div class="rv">${v}</div>${warn?`<div class="rd" style="color:#DC2626;">${warn}</div>`:''}</div><span class="info-ic" onclick="openResourceModal('${key}')">i</span></div></div>`;
+  });
+  if (profile.compliance === 'RNDC'){
+    html += `<div class="res-card extra"><div class="top-row"><div><div class="rk">Tenedor <span class="chip" style="margin-left:4px;">RNDC</span></div><div class="rv">TEN-001</div><div class="rd">Doc. incompleto</div></div><span class="info-ic" onclick="openResourceModal('tenedor')">i</span></div></div>`;
+    html += `<div class="res-card extra"><div class="top-row"><div><div class="rk">Propietario <span class="chip" style="margin-left:4px;">RNDC</span></div><div class="rv">PROP-005</div><div class="rd">Doc. incompleto</div></div><span class="info-ic" onclick="openResourceModal('propietario')">i</span></div></div>`;
+  }
+  html += `</div>`;
+  if (profile.compliance === 'RNDC') html += `<div class="note-banner info" style="margin-top:10px;">Tenedor / Propietario solo aparecen porque el perfil <b>${profile.label}</b> lo exige.</div>`;
+  document.getElementById('sec-recursos').innerHTML = html;
+}
+
+function renderPedido(rec){
+  document.getElementById('sec-pedido').innerHTML = `
+    <div class="top-row" style="display:flex; justify-content:space-between; align-items:center;">
+      <h3 style="margin:0;">📦 Pedido de origen (integración)</h3>
+      <button class="btn btn-sm" onclick="openOrderModal('${rec.id}')">ℹ️ Info de la orden</button>
+    </div>
+    <div class="field-list" style="margin-top:10px;">
+      <div class="field"><span class="k">Referencia externa</span><span class="v">${rec.ref}</span></div>
+      <div class="field"><span class="k">Modalidad</span><span class="v">${rec.modalidad}</span></div>
+      <div class="field"><span class="k">Tipo comercial</span><span class="v">${rec.tipoComercial}</span></div>
+    </div>
+    <div class="note-banner info" style="margin-top:10px;">Estos campos llegan tal cual desde la integración. Son metadata de la Visita — no activan ninguna variante de UI.</div>`;
+}
+
+function renderRuta(rec){
+  document.getElementById('sec-ruta').innerHTML = `
+    <h3>📍 Carga y ruta</h3>
+    <div class="route-flow">
+      <div class="route-point origin"><div class="tag">ORIGEN</div><div class="place">${rec.origen}</div><div class="win">Ventana: 07:00 — 08:00</div></div>
+      <div class="route-arrow">→</div>
+      <div class="route-point dest"><div class="tag">DESTINO</div><div class="place">${rec.destino}</div><div class="win">Ventana: 14:00 — 17:00</div></div>
+    </div>
+    <table class="stops-table">
+      <thead><tr><th>#</th><th>Destino</th><th>Pactado</th><th>Real</th><th>Estado</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td>${rec.origen}</td><td>08:00</td><td>—</td><td><span class="badge badge-green">Completado</span></td></tr>
+        <tr><td>2</td><td>${rec.destino}</td><td>14:00</td><td>—</td><td><span class="badge badge-amber">En curso</span></td></tr>
+      </tbody>
+    </table>`;
+}
+
+function renderDocumentos(profile){
+  const phases = [];
+  if (profile.steps.predespacho){
+    phases.push({name:'Predespacho', items:[
+      {n:'Checklist preoperacional', s:'ok', m:'PDF · Aprobado'},
+      {n:'Foto del vehículo', s:'pending', m:'Adjuntar'},
+    ]});
+  }
+  phases.push({name:'Gate-in / Carga', items:[
+    {n:'Ticket de entrada', s:'ok', m:'PDF · 08:10'},
+    {n:'Foto de precinto', s:'ok', m:'JPG · 08:30'},
+  ]});
+  if (profile.compliance === 'RNDC'){
+    phases.push({name:'Cumplimiento RNDC', items:[{n:'Manifiesto de carga', s:'pending', m:'Ver tab RNDC'}]});
+  }
+  phases.push({name:'En ruta / Entrega', items:[{n:'POD firma cliente', s:'pending', m:'Adjuntar'}]});
+  phases.push({name:'Liquidación', items:[
+    {n:'Guía Costo', s:'ok', m:'Sistema/automático'},
+    {n:'Guía Venta', s:'ok', m:'Sistema/automático'},
+  ]});
+  let html = `<h3>📄 Documentos del viaje</h3>`;
+  phases.forEach(ph => {
+    html += `<div class="doc-phase"><div class="ph-name">${ph.name}</div><div class="doc-list">`;
+    ph.items.forEach(it => {
+      html += `<div class="doc-item ${it.s==='pending'?'pending':''}"><span>📎</span><span><div class="name">${it.n}</div><div class="meta">${it.m}</div></span>${it.s==='pending' ? '<span class="adjuntar">Adjuntar</span>' : ''}</div>`;
+    });
+    html += `</div></div>`;
+  });
+  document.getElementById('sec-documentos').innerHTML = html;
+}
+
+function renderPrecondiciones(profile){
+  const items = [
+    'Documentos en estado final', 'Documentos físicos aceptados', 'Sin incidencias bloqueantes abiertas',
+    'Monto de la liquidación con valor', 'Rentabilidad sobre el mínimo configurado',
+  ];
+  if (profile.compliance === 'RNDC') items.unshift('Manifiesto RNDC confirmado');
+  document.getElementById('sec-precondiciones').innerHTML = `<h3>✅ Precondiciones de cierre</h3>${items.map(i => `<div class="check-row"><span class="check-icon">✓</span> ${i}</div>`).join('')}`;
+}
+
+function renderLiquidacion(){
+  document.getElementById('sec-liquidacion').innerHTML = `
+    <h3>💵 Liquidación</h3>
+    <div class="liq-totals">
+      <div class="liq-total"><div class="lk">Costo total</div><div class="lv">$2.200.000</div></div>
+      <div class="liq-total"><div class="lk">Venta total</div><div class="lv">$2.800.000</div></div>
+      <div class="liq-total ok"><div class="lk">Rentabilidad</div><div class="lv" style="color:#059669;">27.7%</div></div>
+    </div>
+    <div class="settlement-card"><div class="top"><span class="type">Guía COSTO</span><span class="badge badge-blue">Generada</span></div><div class="amount">$2.200.000</div><div class="small muted">GCS-2026-00001</div><div class="edit-link">Editar en módulo de liquidaciones →</div></div>
+    <div class="settlement-card"><div class="top"><span class="type">Guía VENTA</span><span class="badge badge-blue">Generada</span></div><div class="amount">$2.800.000</div><div class="small muted">GVS-2026-00001</div><div class="edit-link">Editar en módulo de liquidaciones →</div></div>
+    <div class="note-banner" style="margin-top:4px;">Estas guías son idénticas sin importar el perfil operativo — patrón universal validado con Ransa.</div>`;
+}
+
+function renderCompliance(profile){
+  const el = document.getElementById('sec-compliance');
+  if (!profile.compliance){
+    el.innerHTML = `<div class="empty-state"><div class="ic">🌐</div><div class="title">Sin compliance regulatorio</div><div class="sub">El perfil <b>${profile.label}</b> no requiere módulo de cumplimiento adicional.</div></div>`;
+    return;
+  }
+  el.innerHTML = `
+    <h3>🛃 Manifiesto ${profile.compliance}</h3>
+    <div class="field-list">
+      <div class="field"><span class="k">Radicado</span><span class="v">RNDC-58501</span></div>
+      <div class="field"><span class="k">N° manifiesto</span><span class="v">MAN-2026-58501</span></div>
+      <div class="field"><span class="k">Remesas</span><span class="v">4 emitidas · 2 cumplidas</span></div>
+      <div class="field"><span class="k">Estado</span><span class="v"><span class="badge badge-green">Manifiesto confirmado</span></span></div>
+    </div>
+    <button class="btn btn-sm" style="margin-top:10px;">Generar PDF/QR</button>
+    <button class="btn btn-sm" style="margin-top:10px; margin-left:8px;">⬇ Descargar PDF del manifiesto</button>`;
+}
+
+function renderRail(profile){
+  let html = `
+    <div class="rail-card">
+      <h4>Acción requerida</h4>
+      <div class="rail-action">
+        <div class="t">Liquidación generada. Lista para consolidar</div>
+        <div class="item">✓ Rendir viaje</div>
+        <div class="item">○ Registrar novedad</div>
+        <div class="item">○ Imprimir manifiesto</div>
+      </div>
+    </div>`;
+  if (profile.compliance){
+    html += `<div class="rail-card rail-compliance"><h4>Estado regulatorio ${profile.compliance}</h4><div class="status-line"><span class="dot"></span><b>Manifiesto confirmado</b></div><div class="idline">RNDC-58501 · MAN-2026-58501</div><div class="idline">4 remesas emitidas · 2 cumplidas</div></div>`;
+  }
+  html += `
+    <div class="rail-card rail-billing"><h4>Facturación</h4><div class="b-row"><span class="muted">Anticipo</span><span>Notificado</span></div><div class="b-row"><span class="muted">Liquidación</span><span>Pendiente</span></div></div>
+    <div class="rail-card"><h4>Eventos de ejecución</h4><ul class="timeline-rail">
+      <li><span class="t">31 jul 14:49</span><br><span class="src">Gate-out confirmado</span> · Portería</li>
+      <li><span class="t">31 jul 14:40</span><br><span class="src">Fin de carga</span> · Driver App</li>
+      <li><span class="t">31 jul 14:12</span><br><span class="src">Gate-in registrado</span> · Portería</li>
+    </ul></div>`;
+  document.getElementById('rail-col').innerHTML = html;
+}
+
+function renderDetail(){
+  const rec = OT_RECORDS.find(r => r.id === currentOtId);
+  const profile = OPERATING_PROFILES[rec.profileKey];
+
+  document.getElementById('d-id').textContent = rec.id;
+  document.getElementById('d-ref').textContent = rec.vjRef;
+  document.getElementById('d-status').textContent = rec.estado.txt;
+  document.getElementById('d-tags').innerHTML = `
+    <span class="badge badge-violet">${rec.tipoComercial}</span>
+    <span class="badge badge-gray">${rec.modalidad}</span>
+    <span class="chip profile-badge">${profile.label}</span>`;
+  document.getElementById('d-meta').innerHTML = `Generador: <b>${rec.transportista}</b> · Fecha: <b>${rec.fecha}</b> · ID: <b>${rec.id.toLowerCase()}</b>`;
+
+  if (currentTab === 'compliance' && !profile.compliance) currentTab = 'datos';
+
+  populateProfileSelectDemo();
+  renderStepper(rec);
+  renderTabs(profile);
+  renderActions(rec);
+  renderRecursos(profile);
+  renderPedido(rec);
+  renderRuta(rec);
+  renderDocumentos(profile);
+  renderPrecondiciones(profile);
+  renderLiquidacion();
+  renderCompliance(profile);
+  renderRail(profile);
+}
+
+/* ================= MODALES ================= */
+function getOrderDetail(rec){
+  const profile = OPERATING_PROFILES[rec.profileKey];
+  const base = {
+    referencia: rec.ref, id_orden: 'ord_' + rec.id.toLowerCase().replace('ot-',''),
+    tipo_orden: 'PICKUPDELIVERY', operation_scope: profile.label.includes('CEDI') ? 'Inter-bodega' : 'Local',
+    tipo_comercial: rec.tipoComercial, warehouse_ref: 'WH-' + profile.country.slice(0,2).toUpperCase(),
+    trace_id: 'trc_' + Math.random().toString(36).slice(2,10), injection_status: 'ok',
+  };
+  const extraProps = { driver:'', vehicle_plate:'', preferences:{} };
+  if (profile.compliance === 'RNDC'){
+    extraProps.mdc_merchandise_code = '009980';
+    extraProps.mdc_merchandise_description = 'PRODUCTOS VARIOS';
+    extraProps.mdc_cargo_nature_code = '1';
+    extraProps.is_gatehouse_required = false;
+  }
+  const visitas = [
+    {n:1, name:rec.origen, tag:'recogida', ventana:'08:00 — 12:00', eta:'08:00', checkin:'—', checkout:'—'},
+    {n:2, name:rec.destino, tag:'entrega', ventana:'08:00 — 12:00', eta:'16:13', checkin:'—', checkout:'—'},
+  ];
+  return {base, extraProps, visitas};
+}
+function openOrderModal(otId){
+  const rec = OT_RECORDS.find(r => r.id === otId);
+  const {base, extraProps, visitas} = getOrderDetail(rec);
+  const fields = [
+    ['Referencia', base.referencia], ['ID orden', base.id_orden], ['Tipo de orden', base.tipo_orden],
+    ['Alcance de operación', base.operation_scope], ['Tipo comercial', base.tipo_comercial],
+    ['Depósito / warehouse', base.warehouse_ref], ['Trace ID', base.trace_id], ['Estado de inyección', base.injection_status],
+  ];
+  document.getElementById('modal-box').innerHTML = `
+    <div class="modal-head"><div><h2>Orden ${base.referencia}</h2><div class="sub">${visitas.length} visitas en la ruta · ${otId}</div></div><button class="modal-close" onclick="closeModal()">✕</button></div>
+    <div class="modal-body">
+      <div class="modal-section-title">Propiedades de la orden</div>
+      <div class="modal-grid">${fields.map(([k,v]) => `<div class="modal-field"><div class="mk">${k}</div><div class="mv">${v}</div></div>`).join('')}</div>
+      <span class="payload-toggle" onclick="document.getElementById('payload-box').classList.toggle('open')">▸ Payload de la orden (extra_properties)</span>
+      <div class="payload-box" id="payload-box">${JSON.stringify(extraProps, null, 2)}</div>
+      <div class="modal-section-title" style="margin-top:20px;">Visitas de esta orden en la ruta (${visitas.length})</div>
+      ${visitas.map(v => `<div class="visit-card"><div class="vtop"><span class="vname">${v.n}. ${v.name}</span><span class="badge ${v.tag==='recogida'?'badge-blue':'badge-green'}">${v.tag}</span></div><div class="visit-grid"><div><div class="k">Ventana</div><div class="v">${v.ventana}</div></div><div><div class="k">ETA</div><div class="v">${v.eta}</div></div><div><div class="k">Check-in / out</div><div class="v">${v.checkin} / ${v.checkout}</div></div></div></div>`).join('')}
+    </div>`;
+  document.getElementById('modal-overlay').classList.add('open');
+}
+
+const MAESTRO_LABELS = {vehiculo:'Camión Seco #7', conductor:'Andrés Soto', transportista:'Transportes del Norte', beneficiario:'Transportes del Norte S.A.S.', tenedor:'TEN-001', propietario:'PROP-005'};
+function getMaestroData(key){
+  const rec = OT_RECORDS.find(r => r.id === currentOtId);
+  const profile = OPERATING_PROFILES[rec.profileKey];
+  const fields = [
+    ['NIT / identificación', '8040104184'], ['Tipo de identificación', 'Cédula de Ciudadanía'],
+    ['Nombres o razón social', MAESTRO_LABELS[key] || '—'], ['Teléfono de contacto', '+57 300 000 0000'],
+    ['Dirección física', 'CR 10 9 56'], ['Código de sede', '0'],
+  ];
+  const integrations = profile.compliance ? [{name:profile.compliance, status:'Integrado'}] : [];
+  return {fields, integrations};
+}
+function openResourceModal(key){
+  const {fields, integrations} = getMaestroData(key);
+  document.getElementById('modal-box').innerHTML = `
+    <div class="modal-head"><div><h2>${MAESTRO_LABELS[key] || key}</h2><div class="sub">Ficha de Maestro · ${key}</div></div><button class="modal-close" onclick="closeModal()">✕</button></div>
+    <div class="modal-body">
+      <div class="modal-grid">${fields.map(([k,v]) => `<div class="modal-field"><div class="mk">${k}</div><div class="mv">${v}</div></div>`).join('')}</div>
+      <div class="modal-section-title">Integraciones</div>
+      ${integrations.length ? `<div class="integration-row">${integrations.map(i => `<span class="badge badge-green">${i.name} · ${i.status}</span>`).join('')}</div>` : `<div class="small muted">Sin integraciones regulatorias configuradas para este perfil.</div>`}
+      <div style="margin-top:16px;"><a style="color:var(--accent); font-weight:700; font-size:12.5px;" onclick="closeModal()">Ver en Maestros →</a></div>
+    </div>`;
+  document.getElementById('modal-overlay').classList.add('open');
+}
+function closeModal(){ document.getElementById('modal-overlay').classList.remove('open'); }
+
+/* ================= CONFIGURACIÓN ================= */
+function renderConfigProfiles(){
+  document.getElementById('config-profiles-body').innerHTML = Object.entries(OPERATING_PROFILES).map(([k,p]) => `
+    <tr>
+      <td><b>${p.label}</b><div class="small muted">${p.note}</div></td>
+      <td>${p.country}</td>
+      <td>${p.tipoFlota}</td>
+      <td><div class="toggle ${p.steps.aprobado?'':'off'}"></div></td>
+      <td><div class="toggle ${p.steps.predespacho?'':'off'}"></div></td>
+      <td><div class="toggle ${p.steps.esperando_cierre?'':'off'}"></div></td>
+      <td>${p.compliance ? `<span class="badge badge-violet">${p.compliance}</span>` : `<span class="chip">— ninguno</span>`}</td>
+      <td class="small muted">Editar</td>
+    </tr>`).join('');
+}
+function renderConfigStates(){
+  document.getElementById('config-states-body').innerHTML = CORE_STEPS.map((s,i) => `
+    <tr><td>${i+1}</td><td><b>${s.label}</b></td><td class="small muted">${s.evento}</td><td>${s.omitible ? '<span class="chip">Sí, por perfil</span>' : '<span class="chip">No, siempre aplica</span>'}</td></tr>`).join('');
+}
+function renderConfigDocs(){
+  const rows = [
+    {phase:'Predespacho', name:'Checklist preoperacional', cond:'Perfil con predespacho = activo', mandatory:true, active:true},
+    {phase:'Gate-in / Carga', name:'Ticket de entrada', cond:'—', mandatory:true, active:true},
+    {phase:'En ruta / Entrega', name:'POD firma cliente', cond:'—', mandatory:true, active:true},
+    {phase:'Cumplimiento', name:'Manifiesto RNDC', cond:'Perfil con compliance = RNDC', mandatory:true, active:true},
+  ];
+  document.getElementById('config-docs-body').innerHTML = rows.map(r => `
+    <tr><td class="small muted">${r.phase}</td><td><b>${r.name}</b></td><td class="small muted">${r.cond}</td><td><div class="toggle ${r.mandatory?'':'off'}"></div></td><td><div class="toggle ${r.active?'':'off'}"></div></td></tr>`).join('');
+}
+
+/* ================= VIEW SWITCH ================= */
+function switchView(view){
+  document.getElementById('view-list').style.display = view==='list' ? 'block' : 'none';
+  document.getElementById('view-detail').style.display = view==='detail' ? 'block' : 'none';
+  document.getElementById('view-config').style.display = view==='config' ? 'block' : 'none';
+  document.querySelectorAll('.view-switch button').forEach(b => b.classList.toggle('active', b.dataset.view===view));
+  const crumbs = {list:'Planificación / Órdenes de Transporte', detail:'Planificación / Órdenes de Transporte / ' + currentOtId, config:'Configuración / Flujo de OT'};
+  document.getElementById('crumb').textContent = crumbs[view];
+  if (view==='detail') renderDetail();
+  if (view==='config'){ renderConfigProfiles(); renderConfigStates(); renderConfigDocs(); }
+}
+document.querySelectorAll('.view-switch button').forEach(b => b.addEventListener('click', () => switchView(b.dataset.view)));
+
+populateListFilters();
+attachListFilterListeners();
+renderList();
+</script>
+</body>
+</html>
